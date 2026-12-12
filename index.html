@@ -1,0 +1,839 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>NARUR NITRO HIGHWAY - Car Racing & Prize Arena | Sp Enterprise</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Google Fonts: Hind Siliguri & Orbitron -->
+    <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@500;600;700&family=Orbitron:wght@600;700;800;900&display=swap" rel="stylesheet">
+
+    <!-- Tone.js for Engine & Crash Sound Effects -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+
+    <!-- QRCode.js for Tournament Entry Payment -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+    <style>
+        body {
+            font-family: 'Hind Siliguri', sans-serif;
+            background: radial-gradient(circle at top, #172554 0%, #090d16 100%);
+            color: #f8fafc;
+            min-height: 100vh;
+            overflow-x: hidden;
+            touch-action: manipulation;
+        }
+        .racing-font {
+            font-family: 'Orbitron', sans-serif;
+        }
+        .track-glow {
+            box-shadow: 0 0 28px rgba(14, 165, 233, 0.35), inset 0 0 18px rgba(245, 158, 11, 0.18);
+        }
+        .bubble-btn {
+            box-shadow: 0 5px 0 rgba(0, 0, 0, 0.38);
+            transition: transform 0.1s ease, box-shadow 0.1s ease;
+        }
+        .bubble-btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 1px 0 rgba(0, 0, 0, 0.38);
+        }
+        #racing-canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            border-radius: 1.25rem;
+            background: #1e293b;
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-amber-400 selection:text-slate-950 pb-10">
+
+    <!-- ===================================================================== -->
+    <!-- TOP HEADER BAR                                                        -->
+    <!-- ===================================================================== -->
+    <header class="sticky top-0 z-40 bg-slate-950/90 backdrop-blur-md border-b border-sky-500/30 shadow-lg">
+        <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <!-- Shop Brand -->
+            <div class="flex items-center gap-3">
+                <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-sky-400 via-blue-600 to-indigo-700 flex items-center justify-center text-2xl shadow-md">
+                    🏎️
+                </div>
+                <div>
+                    <h1 class="racing-font text-base sm:text-xl font-black tracking-wide text-transparent bg-clip-text bg-gradient-to-r from-sky-300 via-white to-amber-300">
+                        NARUR NITRO HIGHWAY
+                    </h1>
+                    <p class="text-[11px] sm:text-xs text-sky-300 font-semibold">
+                        Presented by <strong class="text-amber-300">NARUR CYBERCAFE / Sp Enterprise</strong>
+                    </p>
+                </div>
+            </div>
+
+            <!-- Coins & Paid League CTA -->
+            <div class="flex items-center gap-2.5">
+                <div class="bg-slate-900 border border-amber-400/50 px-3 py-1.5 rounded-xl flex items-center gap-1.5">
+                    <span class="text-base">🪙</span>
+                    <span id="header-coins" class="racing-font text-sm font-extrabold text-amber-300">0</span>
+                </div>
+
+                <button onclick="openLeagueModal()" class="bubble-btn px-3.5 py-2 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 font-extrabold text-xs sm:text-sm flex items-center gap-1.5">
+                    <span>🏆</span>
+                    <span>মেগা রেসিং লিগ (₹২০)</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ===================================================================== -->
+    <!-- SPONSORED PROMO STRIP (SHOP CROSS-PROMOTION)                          -->
+    <!-- ===================================================================== -->
+    <div class="max-w-6xl mx-auto px-4 pt-4">
+        <div class="bg-gradient-to-r from-sky-950 via-indigo-950 to-purple-950 border border-sky-400/40 rounded-2xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm shadow-md">
+            <div class="flex items-center gap-2">
+                <span class="px-2 py-0.5 rounded-md bg-amber-400 text-slate-950 font-extrabold text-[10px] uppercase">OFFER</span>
+                <span class="font-bold text-white">🎁 মোবাইল রিচার্জ করে জিতে নিন ব্লুটুথ হেডফোন ও সারপ্রাইজ গিফট!</span>
+            </div>
+            <a href="https://chakdahademo-prog.github.io/MOBILE-RECHARGE/" target="_blank" rel="noopener noreferrer"
+               class="px-3 py-1 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 font-extrabold transition">
+                রিচার্জ করুন &rarr;
+            </a>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MAIN RACING ARENA + LEADERBOARD & INCOME PANEL                        -->
+    <!-- ===================================================================== -->
+    <main class="max-w-6xl mx-auto px-4 pt-5 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- Left / Center: 4-Lane Highway Racing Stage (7 Columns) -->
+        <div class="lg:col-span-7 space-y-4">
+            
+            <!-- Canvas Box -->
+            <div class="relative w-full h-[440px] sm:h-[500px] rounded-3xl border-2 border-sky-500/50 track-glow overflow-hidden bg-slate-900">
+                <canvas id="racing-canvas"></canvas>
+
+                <!-- HUD Top Bar -->
+                <div class="absolute top-3 left-4 right-4 flex items-center justify-between pointer-events-none">
+                    <div class="bg-slate-950/80 backdrop-blur-xs border border-sky-400/40 px-3.5 py-1.5 rounded-xl">
+                        <span class="text-[10px] uppercase text-sky-300 block font-bold">DISTANCE SCORE</span>
+                        <span id="hud-score" class="racing-font text-lg sm:text-2xl font-black text-white">0</span>
+                    </div>
+
+                    <div class="bg-slate-950/80 backdrop-blur-xs border border-amber-400/40 px-3.5 py-1.5 rounded-xl text-center">
+                        <span class="text-[10px] uppercase text-amber-300 block font-bold">HIGH SCORE</span>
+                        <span id="hud-best" class="racing-font text-lg sm:text-2xl font-black text-amber-300">0</span>
+                    </div>
+
+                    <button id="sound-btn" onclick="toggleSound()" class="pointer-events-auto bg-slate-950/85 border border-slate-700 p-2.5 rounded-xl text-white hover:bg-slate-800 transition" title="Toggle Sound">
+                        🔊
+                    </button>
+                </div>
+
+                <!-- Start / Crash Overlay -->
+                <div id="game-overlay" class="absolute inset-0 bg-slate-950/85 backdrop-blur-xs flex flex-col items-center justify-center p-6 text-center">
+                    <span id="overlay-badge" class="px-3.5 py-1 rounded-full bg-sky-500/20 border border-sky-400 text-sky-300 text-xs font-extrabold uppercase tracking-wider mb-2">
+                        4-LANE TURBO HIGHWAY
+                    </span>
+                    <h2 id="overlay-title" class="racing-font text-2xl sm:text-4xl font-black text-white mb-2">
+                        NARUR NITRO CAR
+                    </h2>
+                    <p id="overlay-subtitle" class="text-xs sm:text-sm text-slate-300 max-w-md mb-4 leading-relaxed">
+                        হাইওয়েতে অন্যান্য গাড়ি ও ব্যারিকেড কাটিয়ে এগিয়ে যান, সোনার কয়েন এবং ⚡ নাইট্রো ধরুন! সপ্তাহ শেষে টপ স্কোরার পাবেন <strong>₹২০০ রিচার্জ / ক্যাশ পুরস্কার</strong>!
+                    </p>
+
+                    <!-- Car Color Selector -->
+                    <div class="flex items-center justify-center gap-2 mb-4">
+                        <button type="button" onclick="selectCarColor('#38bdf8', this)" class="car-color-btn px-3 py-1.5 rounded-xl bg-sky-500 text-slate-950 font-extrabold text-xs ring-2 ring-white">Blue GT</button>
+                        <button type="button" onclick="selectCarColor('#f43f5e', this)" class="car-color-btn px-3 py-1.5 rounded-xl bg-rose-500 text-white font-extrabold text-xs">Red Ferrari</button>
+                        <button type="button" onclick="selectCarColor('#facc15', this)" class="car-color-btn px-3 py-1.5 rounded-xl bg-amber-400 text-slate-950 font-extrabold text-xs">Gold Lambo</button>
+                    </div>
+
+                    <!-- Driver Name Input -->
+                    <div class="w-full max-w-xs mb-4">
+                        <input type="text" id="driver-name-input" placeholder="ড্রাইভারের নাম লিখুন (যেমন: অমিত দাস)"
+                               class="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-sky-400/60 text-white text-sm text-center font-bold focus:outline-none focus:border-amber-400">
+                    </div>
+
+                    <button id="start-btn" onclick="startRace()" class="bubble-btn px-8 py-3.5 rounded-2xl bg-gradient-to-r from-sky-400 via-blue-500 to-indigo-600 text-white font-black text-base sm:text-lg tracking-wide">
+                        🏁 রেস শুরু করুন (START RACE)
+                    </button>
+
+                    <p class="text-[11px] text-slate-400 mt-3">
+                        মোবাইলে নিচের Left/Right বাটনে চাপুন বা সোয়াইপ করুন • PC-তে Arrow Keys (⬅️ ➡️) চাপুন
+                    </p>
+                </div>
+            </div>
+
+            <!-- External Steering & Nitro Controls (Placed Outside Canvas) -->
+            <div class="grid grid-cols-3 gap-3">
+                <button type="button" onmousedown="moveLeft()" ontouchstart="moveLeft(); event.preventDefault();"
+                        class="bubble-btn py-4 px-4 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-sky-400/40 text-white font-black text-base sm:text-lg flex items-center justify-center gap-1.5">
+                    <span>⬅️</span>
+                    <span>LEFT</span>
+                </button>
+
+                <button type="button" onclick="triggerNitroShield()"
+                        class="bubble-btn py-4 px-3 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 font-black text-xs sm:text-sm flex flex-col items-center justify-center leading-tight">
+                    <span>⚡ NITRO SHIELD</span>
+                    <span class="text-[10px] font-bold">(১৫ কয়েন)</span>
+                </button>
+
+                <button type="button" onmousedown="moveRight()" ontouchstart="moveRight(); event.preventDefault();"
+                        class="bubble-btn py-4 px-4 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-sky-400/40 text-white font-black text-base sm:text-lg flex items-center justify-center gap-1.5">
+                    <span>RIGHT</span>
+                    <span>➡️</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Right Sidebar: Income League & Leaderboard (5 Columns) -->
+        <div class="lg:col-span-5 space-y-5">
+            
+            <!-- Paid Tournament Entry Card (Direct Income for NARUR CYBERCAFE) -->
+            <div class="bg-gradient-to-br from-amber-500/20 via-orange-500/15 to-rose-500/20 border-2 border-amber-400/60 rounded-3xl p-5 space-y-3 shadow-lg">
+                <div class="flex items-center justify-between">
+                    <span class="px-2.5 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[11px] font-black uppercase">SUNDAY GRAND PRIX</span>
+                    <span class="text-xs font-bold text-amber-300">Entry Fee: ₹২০</span>
+                </div>
+                <h3 class="text-lg font-extrabold text-white leading-snug">
+                    🏆 সাপ্তাহিক কার রেসিং টুর্নামেন্ট!
+                </h3>
+                <p class="text-xs text-slate-300 leading-relaxed">
+                    মাত্র <strong>₹২০ এন্ট্রি ফি</strong> দিয়ে রেসিং লিগে যোগ দিন। প্রতি রবিবার রাত ৮টায় টপ স্কোরার জিতে নেবেন <strong>₹২০০ রিচার্জ / ক্যাশ প্রাইজ!</strong>
+                </p>
+                <button onclick="openLeagueModal()" class="bubble-btn w-full py-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-sm">
+                    🎟️ রেসিং লিগে নাম লেখান (₹২০)
+                </button>
+            </div>
+
+            <!-- Live Top Drivers Leaderboard -->
+            <div class="bg-slate-900/90 border border-slate-800 rounded-3xl p-5 space-y-3">
+                <div class="flex items-center justify-between border-b border-slate-800 pb-2.5">
+                    <h3 class="text-base font-extrabold text-white flex items-center gap-2">
+                        <span>🏁</span>
+                        <span>টপ ড্রাইভার লিডারবোর্ড</span>
+                    </h3>
+                    <button onclick="sendScoreWhatsApp()" class="px-2.5 py-1 rounded-lg bg-emerald-600/20 border border-emerald-500/40 text-emerald-300 text-xs font-bold hover:bg-emerald-600/30">
+                        📲 স্কোর পাঠান
+                    </button>
+                </div>
+
+                <div id="leaderboard-box" class="space-y-2 text-xs">
+                    <!-- Injected via JS -->
+                </div>
+            </div>
+
+            <!-- Local Business Ad Slot -->
+            <div class="bg-slate-900/80 border border-dashed border-sky-400/40 rounded-3xl p-4 text-center space-y-1.5">
+                <p class="text-[11px] font-bold uppercase tracking-wider text-sky-300">📢 বিজ্ঞাপন ও স্পনসরশিপ</p>
+                <p class="text-xs text-slate-300">
+                    আপনার দোকান বা ব্র্যান্ডের বিজ্ঞাপন এই গেমে দিতে যোগাযোগ করুন: <strong class="text-amber-300">NARUR CYBERCAFE (7001474151)</strong>
+                </p>
+            </div>
+        </div>
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- TOURNAMENT ENTRY PAYMENT MODAL (UPI: jeet099@ybl)                     -->
+    <!-- ===================================================================== -->
+    <div id="league-modal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-slate-900 border-2 border-amber-400/70 rounded-3xl max-w-md w-full p-6 text-center space-y-4 shadow-2xl">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                <span class="text-xs font-extrabold uppercase tracking-wider text-amber-300">NARUR NITRO LEAGUE ENTRY</span>
+                <button onclick="closeLeagueModal()" class="text-slate-400 hover:text-white text-lg font-bold">✕</button>
+            </div>
+
+            <div>
+                <h3 class="text-xl font-extrabold text-white">মেগা রেসিং লিগ এন্ট্রি পাস 🏎️</h3>
+                <p class="text-xs text-slate-300 mt-1">
+                    এন্ট্রি ফি: <strong class="text-amber-300 text-base">₹২০.০০</strong> • QR স্ক্যান করে পেমেন্ট করুন
+                </p>
+            </div>
+
+            <!-- Scannable Payment QR -->
+            <div class="bg-white rounded-2xl p-4 inline-flex flex-col items-center gap-2 mx-auto">
+                <div id="league-qr-box"></div>
+                <span class="text-[11px] font-mono font-bold text-slate-800">UPI: jeet099@ybl</span>
+            </div>
+
+            <div class="flex items-center justify-center gap-2">
+                <button onclick="saveLeagueQr()" class="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold">
+                    📥 QR সেভ করুন
+                </button>
+                <button onclick="copyLeagueUpi()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-400/40 text-xs font-bold">
+                    📋 UPI কপি করুন
+                </button>
+            </div>
+
+            <button onclick="confirmLeagueWhatsApp()" class="bubble-btn w-full py-3.5 rounded-2xl bg-[#25D366] hover:bg-[#1ebe5d] text-slate-950 font-extrabold text-sm flex items-center justify-center gap-2">
+                <span>📲 পেমেন্ট সম্পন্ন ও WhatsApp-এ নাম লেখান</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Toast Notification Container -->
+    <div id="toast-box" class="fixed bottom-4 right-4 z-50 pointer-events-none space-y-2 max-w-xs w-full"></div>
+
+    <script>
+        // =========================================================================
+        // 1. OWNER MONETIZATION SETTINGS
+        // =========================================================================
+        const OWNER_UPI = "jeet099@ybl";
+        const OWNER_WA = "917001474151";
+        const LEAGUE_FEE = 20;
+
+        // =========================================================================
+        // 2. CANVAS & GAME STATE
+        // =========================================================================
+        const canvas = document.getElementById("racing-canvas");
+        const ctx = canvas.getContext("2d");
+
+        const LANE_COUNT = 4;
+        let isRacing = false;
+        let soundOn = true;
+        let score = 0;
+        let coins = parseInt(localStorage.getItem("narur_car_coins") || "30", 10);
+        let bestScore = parseInt(localStorage.getItem("narur_car_best") || "0", 10);
+        let driverName = localStorage.getItem("narur_car_driver") || "";
+        let selectedCarColor = "#38bdf8";
+
+        let roadSpeed = 6.5;
+        let roadDashOffset = 0;
+        let frameTick = 0;
+
+        // Player Car State (4 Lanes: 0, 1, 2, 3)
+        let currentLane = 1;
+        let carVisualX = 0;
+        let nitroShieldTimer = 0;
+
+        let trafficCars = [];
+        let roadCoins = [];
+        let sparks = [];
+
+        let topDrivers = JSON.parse(localStorage.getItem("narur_car_lb") || "null") || [
+            { name: "বিক্রম ঘোষ", score: 1840 },
+            { name: "সৌম্যজিৎ রায়", score: 1490 },
+            { name: "তানিয়া দাস", score: 1150 }
+        ];
+
+        // =========================================================================
+        // 3. SOUND EFFECTS (TONE.JS)
+        // =========================================================================
+        function playRaceSfx(type) {
+            if (!soundOn || typeof Tone === "undefined") return;
+            try {
+                if (Tone.context.state !== "running") Tone.start();
+                const synth = new Tone.Synth().toDestination();
+                synth.volume.value = -10;
+                if (type === "steer") synth.triggerAttackRelease("D5", "32n");
+                else if (type === "coin") synth.triggerAttackRelease("A5", "16n");
+                else if (type === "nitro") synth.triggerAttackRelease("C6", "8n");
+                else if (type === "crash") synth.triggerAttackRelease("G2", "4n");
+            } catch (e) {}
+        }
+
+        function toggleSound() {
+            soundOn = !soundOn;
+            document.getElementById("sound-btn").textContent = soundOn ? "🔊" : "🔇";
+        }
+
+        // =========================================================================
+        // 4. RESPONSIVE CANVAS & LANE GEOMETRY
+        // =========================================================================
+        function resizeTrack() {
+            const rect = canvas.parentElement.getBoundingClientRect();
+            canvas.width = rect.width;
+            canvas.height = rect.height;
+            const laneW = canvas.width / LANE_COUNT;
+            carVisualX = currentLane * laneW + laneW / 2;
+        }
+        window.addEventListener("resize", resizeTrack);
+
+        function selectCarColor(hex, btnEl) {
+            selectedCarColor = hex;
+            document.querySelectorAll(".car-color-btn").forEach(b => b.classList.remove("ring-2", "ring-white"));
+            if (btnEl) btnEl.classList.add("ring-2", "ring-white");
+        }
+
+        // =========================================================================
+        // 5. RACE LOGIC & CONTROLS
+        // =========================================================================
+        function startRace() {
+            const nameVal = document.getElementById("driver-name-input").value.trim();
+            if (nameVal) {
+                driverName = nameVal;
+                localStorage.setItem("narur_car_driver", driverName);
+            } else if (!driverName) {
+                driverName = "Pro Driver";
+            }
+
+            resizeTrack();
+            score = 0;
+            roadSpeed = 6.5;
+            frameTick = 0;
+            currentLane = 1;
+            nitroShieldTimer = 0;
+            trafficCars = [];
+            roadCoins = [];
+            sparks = [];
+
+            const laneW = canvas.width / LANE_COUNT;
+            carVisualX = currentLane * laneW + laneW / 2;
+
+            isRacing = true;
+            document.getElementById("game-overlay").classList.add("hidden");
+            updateHud();
+        }
+
+        function moveLeft() {
+            if (!isRacing) return;
+            if (currentLane > 0) {
+                currentLane--;
+                playRaceSfx("steer");
+            }
+        }
+
+        function moveRight() {
+            if (!isRacing) return;
+            if (currentLane < LANE_COUNT - 1) {
+                currentLane++;
+                playRaceSfx("steer");
+            }
+        }
+
+        function triggerNitroShield() {
+            if (!isRacing) {
+                showToast("আগে রেস শুরু করুন (START RACE)!", "info");
+                return;
+            }
+            if (nitroShieldTimer > 0) {
+                showToast("⚡ নাইট্রো শিল্ড ইতিমধ্যেই চলছে!", "info");
+                return;
+            }
+            if (coins < 15) {
+                showToast("নাইট্রো শিল্ড নিতে ১৫টি কয়েন লাগবে!", "error");
+                return;
+            }
+            coins -= 15;
+            nitroShieldTimer = 300; // ~5 seconds of invincibility + boost
+            localStorage.setItem("narur_car_coins", String(coins));
+            updateHud();
+            playRaceSfx("nitro");
+            showToast("⚡ NITRO SHIELD ACTIVATED! ৫ সেকেন্ড কোনো ধাক্কা লাগবে না!", "success");
+        }
+
+        function spawnSparks(x, y, color, count = 12) {
+            for (let i = 0; i < count; i++) {
+                sparks.push({
+                    x,
+                    y,
+                    vx: (Math.random() - 0.5) * 7,
+                    vy: (Math.random() - 0.5) * 7,
+                    life: 24,
+                    color
+                });
+            }
+        }
+
+        function updateRace() {
+            const laneW = canvas.width / LANE_COUNT;
+            const targetX = currentLane * laneW + laneW / 2;
+            carVisualX += (targetX - carVisualX) * 0.24;
+
+            const activeSpeed = nitroShieldTimer > 0 ? roadSpeed * 1.45 : roadSpeed;
+            roadDashOffset = (roadDashOffset + activeSpeed) % 52;
+
+            if (!isRacing) return;
+
+            frameTick++;
+            score += nitroShieldTimer > 0 ? 2 : 1;
+            if (nitroShieldTimer > 0) nitroShieldTimer--;
+
+            if (frameTick % 260 === 0) {
+                roadSpeed += 0.4;
+            }
+
+            const carW = Math.min(46, laneW * 0.55);
+            const carH = 78;
+            const playerY = canvas.height - carH - 22;
+
+            // Spawn Enemy Traffic Cars
+            const spawnGap = Math.max(36, Math.floor(72 - roadSpeed * 2.5));
+            if (frameTick % spawnGap === 0) {
+                const lane = Math.floor(Math.random() * LANE_COUNT);
+                const enemyColors = ["#ef4444", "#a855f7", "#10b981", "#f97316", "#ec4899"];
+                trafficCars.push({
+                    lane: lane,
+                    x: lane * laneW + laneW / 2,
+                    y: -90,
+                    w: carW,
+                    h: carH,
+                    speedOffset: Math.random() * 1.6,
+                    color: enemyColors[Math.floor(Math.random() * enemyColors.length)]
+                });
+            }
+
+            // Spawn Gold Coins
+            if (frameTick % 42 === 0) {
+                const cLane = Math.floor(Math.random() * LANE_COUNT);
+                roadCoins.push({
+                    lane: cLane,
+                    x: cLane * laneW + laneW / 2,
+                    y: -30,
+                    r: 13
+                });
+            }
+
+            // Update Traffic Cars & Collision
+            for (let i = trafficCars.length - 1; i >= 0; i--) {
+                const tc = trafficCars[i];
+                tc.x = tc.lane * laneW + laneW / 2;
+                tc.y += activeSpeed + tc.speedOffset;
+
+                const pad = 7;
+                if (
+                    Math.abs(carVisualX - tc.x) < (carW - pad) &&
+                    playerY + pad < tc.y + tc.h - pad &&
+                    playerY + carH - pad > tc.y + pad
+                ) {
+                    if (nitroShieldTimer > 0) {
+                        spawnSparks(tc.x, tc.y + tc.h / 2, "#fbbf24", 18);
+                        trafficCars.splice(i, 1);
+                        score += 50;
+                        playRaceSfx("coin");
+                        continue;
+                    } else {
+                        finishRace();
+                        return;
+                    }
+                }
+
+                if (tc.y > canvas.height + 100) trafficCars.splice(i, 1);
+            }
+
+            // Update Road Coins
+            for (let i = roadCoins.length - 1; i >= 0; i--) {
+                const rc = roadCoins[i];
+                rc.x = rc.lane * laneW + laneW / 2;
+                rc.y += activeSpeed;
+
+                if (
+                    Math.abs(carVisualX - rc.x) < (carW * 0.65 + rc.r) &&
+                    Math.abs((playerY + carH / 2) - rc.y) < (carH * 0.55 + rc.r)
+                ) {
+                    coins += 1;
+                    score += 30;
+                    localStorage.setItem("narur_car_coins", String(coins));
+                    playRaceSfx("coin");
+                    spawnSparks(rc.x, rc.y, "#facc15", 10);
+                    roadCoins.splice(i, 1);
+                    continue;
+                }
+
+                if (rc.y > canvas.height + 40) roadCoins.splice(i, 1);
+            }
+
+            // Update Sparks
+            for (let i = sparks.length - 1; i >= 0; i--) {
+                const sp = sparks[i];
+                sp.x += sp.vx;
+                sp.y += sp.vy;
+                sp.life--;
+                if (sp.life <= 0) sparks.splice(i, 1);
+            }
+
+            if (frameTick % 4 === 0) updateHud();
+        }
+
+        function drawCarSprite(cx, topY, w, h, bodyColor, isPlayer = false) {
+            ctx.save();
+            // Car Body
+            ctx.fillStyle = bodyColor;
+            ctx.beginPath();
+            ctx.roundRect(cx - w / 2, topY, w, h, 10);
+            ctx.fill();
+
+            // Windshield & Roof
+            ctx.fillStyle = "#0f172a";
+            ctx.beginPath();
+            ctx.roundRect(cx - w * 0.34, topY + h * 0.22, w * 0.68, h * 0.45, 6);
+            ctx.fill();
+
+            // Headlights / Taillights
+            ctx.fillStyle = isPlayer ? "#fef08a" : "#fb7185";
+            ctx.fillRect(cx - w * 0.38, isPlayer ? topY + 3 : topY + h - 7, 8, 4);
+            ctx.fillRect(cx + w * 0.38 - 8, isPlayer ? topY + 3 : topY + h - 7, 8, 4);
+
+            // Nitro Flame & Shield for Player
+            if (isPlayer && nitroShieldTimer > 0) {
+                ctx.strokeStyle = "#fbbf24";
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.ellipse(cx, topY + h / 2, w * 0.72, h * 0.62, 0, 0, Math.PI * 2);
+                ctx.stroke();
+
+                ctx.fillStyle = "#f97316";
+                ctx.beginPath();
+                ctx.moveTo(cx - 8, topY + h);
+                ctx.lineTo(cx + 8, topY + h);
+                ctx.lineTo(cx, topY + h + 18 + Math.random() * 10);
+                ctx.closePath();
+                ctx.fill();
+            }
+            ctx.restore();
+        }
+
+        function drawTrack() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            const laneW = canvas.width / LANE_COUNT;
+
+            // Asphalt Highway Surface
+            ctx.fillStyle = "#1e293b";
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Side Highway Guardrails
+            ctx.fillStyle = "#f59e0b";
+            ctx.fillRect(0, 0, 8, canvas.height);
+            ctx.fillRect(canvas.width - 8, 0, 8, canvas.height);
+
+            // Animated Lane Dividers
+            ctx.strokeStyle = "rgba(248, 250, 252, 0.35)";
+            ctx.lineWidth = 3;
+            ctx.setLineDash([28, 24]);
+            ctx.lineDashOffset = -roadDashOffset;
+
+            for (let l = 1; l < LANE_COUNT; l++) {
+                const lx = l * laneW;
+                ctx.beginPath();
+                ctx.moveTo(lx, 0);
+                ctx.lineTo(lx, canvas.height);
+                ctx.stroke();
+            }
+            ctx.setLineDash([]);
+
+            // Draw Coins
+            roadCoins.forEach(rc => {
+                ctx.fillStyle = "#facc15";
+                ctx.beginPath();
+                ctx.arc(rc.x, rc.y, rc.r, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.strokeStyle = "#fef9c3";
+                ctx.lineWidth = 2;
+                ctx.stroke();
+                ctx.fillStyle = "#713f12";
+                ctx.font = "bold 13px Orbitron, sans-serif";
+                ctx.textAlign = "center";
+                ctx.fillText("₹", rc.x, rc.y + 4);
+            });
+
+            // Draw Traffic Cars
+            trafficCars.forEach(tc => {
+                drawCarSprite(tc.x, tc.y, tc.w, tc.h, tc.color, false);
+            });
+
+            // Draw Player Car
+            const carW = Math.min(46, laneW * 0.55);
+            const carH = 78;
+            const playerY = canvas.height - carH - 22;
+            drawCarSprite(carVisualX, playerY, carW, carH, selectedCarColor, true);
+
+            // Draw Sparks
+            sparks.forEach(sp => {
+                ctx.fillStyle = sp.color;
+                ctx.globalAlpha = Math.max(0, sp.life / 24);
+                ctx.fillRect(sp.x, sp.y, 4, 4);
+                ctx.globalAlpha = 1;
+            });
+        }
+
+        function raceLoop() {
+            updateRace();
+            drawTrack();
+            requestAnimationFrame(raceLoop);
+        }
+
+        function finishRace() {
+            isRacing = false;
+            playRaceSfx("crash");
+            const carH = 78;
+            const playerY = canvas.height - carH - 22;
+            spawnSparks(carVisualX, playerY + 30, "#f43f5e", 25);
+
+            if (score > bestScore) {
+                bestScore = score;
+                localStorage.setItem("narur_car_best", String(bestScore));
+            }
+            saveDriverScore(driverName, score);
+            updateHud();
+
+            document.getElementById("overlay-badge").textContent = "RACE FINISHED!";
+            document.getElementById("overlay-title").textContent = `SCORE: ${score}`;
+            document.getElementById("overlay-subtitle").innerHTML =
+                `দারুণ ড্রাইভ করেছেন <strong>${driverName}</strong>! সেরা স্কোর: <strong>${bestScore}</strong>। সাপ্তাহিক ₹২০০ প্রাইজ লিগে অংশ নিতে স্কোরটি WhatsApp-এ পাঠান!`;
+            document.getElementById("start-btn").textContent = "🔄 আবার রেস করুন (RACE AGAIN)";
+            document.getElementById("game-overlay").classList.remove("hidden");
+        }
+
+        function updateHud() {
+            document.getElementById("hud-score").textContent = score;
+            document.getElementById("hud-best").textContent = bestScore;
+            document.getElementById("header-coins").textContent = coins;
+        }
+
+        // =========================================================================
+        // 6. LEADERBOARD & TOURNAMENT MONETIZATION
+        // =========================================================================
+        function saveDriverScore(name, newScore) {
+            if (!name || newScore <= 0) return;
+            const found = topDrivers.find(d => d.name === name);
+            if (found) {
+                if (newScore > found.score) found.score = newScore;
+            } else {
+                topDrivers.push({ name, score: newScore });
+            }
+            topDrivers.sort((a, b) => b.score - a.score);
+            topDrivers = topDrivers.slice(0, 5);
+            localStorage.setItem("narur_car_lb", JSON.stringify(topDrivers));
+            renderLeaderboard();
+        }
+
+        function renderLeaderboard() {
+            const box = document.getElementById("leaderboard-box");
+            const badges = ["🥇", "🥈", "🥉", "4️⃣", "5️⃣"];
+            box.innerHTML = topDrivers.map((d, i) => `
+                <div class="flex items-center justify-between bg-slate-950/85 border border-slate-800 rounded-xl px-3.5 py-2.5">
+                    <div class="flex items-center gap-2">
+                        <span class="text-sm">${badges[i] || "🏎️"}</span>
+                        <span class="font-bold text-slate-200">${d.name}</span>
+                    </div>
+                    <span class="racing-font font-extrabold text-sky-300">${d.score}</span>
+                </div>
+            `).join("");
+        }
+
+        function openLeagueModal() {
+            const modal = document.getElementById("league-modal");
+            const qrBox = document.getElementById("league-qr-box");
+            qrBox.innerHTML = "";
+            const upiUrl = `upi://pay?pa=${encodeURIComponent(OWNER_UPI)}&pn=${encodeURIComponent("NARUR CYBERCAFE")}&am=${LEAGUE_FEE}.00&cu=INR&tn=${encodeURIComponent("Car Racing League Entry")}`;
+            new QRCode(qrBox, {
+                text: upiUrl,
+                width: 150,
+                height: 150,
+                colorDark: "#0f172a",
+                colorLight: "#ffffff",
+                correctLevel: QRCode.CorrectLevel.M
+            });
+            modal.classList.remove("hidden");
+        }
+
+        function closeLeagueModal() {
+            document.getElementById("league-modal").classList.add("hidden");
+        }
+
+        function saveLeagueQr() {
+            const c = document.querySelector("#league-qr-box canvas");
+            const img = document.querySelector("#league-qr-box img");
+            const url = c ? c.toDataURL("image/png") : (img ? img.src : "");
+            if (!url) return;
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = "NARUR_CAR_LEAGUE_RS20_QR.png";
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            showToast("📥 QR কোড সেভ হয়েছে!", "success");
+        }
+
+        function copyLeagueUpi() {
+            const inp = document.createElement("input");
+            inp.value = OWNER_UPI;
+            document.body.appendChild(inp);
+            inp.select();
+            document.execCommand("copy");
+            document.body.removeChild(inp);
+            showToast("📋 UPI ID (jeet099@ybl) কপি হয়েছে!", "success");
+        }
+
+        function confirmLeagueWhatsApp() {
+            const dName = document.getElementById("driver-name-input").value.trim() || driverName || "Driver";
+            const msg = [
+                `*🏎️ NARUR NITRO HIGHWAY - LEAGUE ENTRY*`,
+                `👤 *Driver Name:* ${dName}`,
+                `🏁 *Best Score:* ${bestScore}`,
+                `💰 *Entry Fee Paid:* ₹${LEAGUE_FEE}`,
+                `আমি ₹২০ রেসিং লিগ এন্ট্রি ফি পেমেন্ট করেছি। স্ক্রিনশট সাথে দিলাম!`
+            ].join("\n");
+            window.open(`https://wa.me/${OWNER_WA}?text=${encodeURIComponent(msg)}`, "_blank");
+        }
+
+        function sendScoreWhatsApp() {
+            const dName = driverName || "Driver";
+            const msg = `🏎️ *NARUR NITRO HIGHWAY* রেসিং গেমে আমার স্কোর: *${bestScore}*! (Driver: ${dName})`;
+            window.open(`https://wa.me/${OWNER_WA}?text=${encodeURIComponent(msg)}`, "_blank");
+        }
+
+        function showToast(msg, type = "info") {
+            const box = document.getElementById("toast-box");
+            const styles = {
+                success: "bg-emerald-600 text-white",
+                error: "bg-rose-600 text-white",
+                info: "bg-slate-800 text-sky-300 border border-sky-400/40"
+            };
+            const el = document.createElement("div");
+            el.className = `${styles[type] || styles.info} px-4 py-3 rounded-2xl shadow-xl text-xs font-bold transition-all`;
+            el.textContent = msg;
+            box.appendChild(el);
+            setTimeout(() => el.remove(), 3000);
+        }
+
+        // Keyboard & Touch Swipe Controls
+        window.addEventListener("keydown", (e) => {
+            if (!isRacing) return;
+            if (e.code === "ArrowLeft" || e.code === "KeyA") {
+                e.preventDefault();
+                moveLeft();
+            } else if (e.code === "ArrowRight" || e.code === "KeyD") {
+                e.preventDefault();
+                moveRight();
+            } else if (e.code === "Space" || e.code === "ArrowUp") {
+                e.preventDefault();
+                triggerNitroShield();
+            }
+        });
+
+        let touchStartX = 0;
+        canvas.addEventListener("touchstart", (e) => {
+            if (!isRacing) return;
+            touchStartX = e.touches[0].clientX;
+        }, { passive: true });
+
+        canvas.addEventListener("touchend", (e) => {
+            if (!isRacing) return;
+            const diffX = e.changedTouches[0].clientX - touchStartX;
+            if (Math.abs(diffX) > 25) {
+                if (diffX < 0) moveLeft();
+                else moveRight();
+            } else {
+                // Tap left half or right half of track
+                const rect = canvas.getBoundingClientRect();
+                const tapX = e.changedTouches[0].clientX - rect.left;
+                if (tapX < rect.width / 2) moveLeft();
+                else moveRight();
+            }
+        }, { passive: true });
+
+        window.onload = function () {
+            if (driverName) {
+                document.getElementById("driver-name-input").value = driverName;
+            }
+            resizeTrack();
+            updateHud();
+            renderLeaderboard();
+            raceLoop();
+        };
+    </script>
+</body>
+</html>
